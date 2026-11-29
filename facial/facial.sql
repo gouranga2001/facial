@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.1
+-- version 5.2.0
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost
--- Generation Time: Oct 03, 2026 at 08:48 PM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+-- Generation Time: Nov 29, 2026 at 05:30 PM
+-- Server version: 10.4.27-MariaDB
+-- PHP Version: 8.2.0
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -46,13 +46,6 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `migrations`
---
-
-INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
-(1, '2026_09_22_070520_create_personal_access_tokens_table', 1);
 
 -- --------------------------------------------------------
 
@@ -102,16 +95,6 @@ CREATE TABLE `roles` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Dumping data for table `roles`
---
-
-INSERT INTO `roles` (`id`, `slug`, `name`, `created_at`) VALUES
-(0, 'super_admin', 'Super Admin', '2026-09-22 07:00:14'),
-(1, 'organisation_admin', 'Organisation Admin', '2026-09-22 07:00:14'),
-(2, 'supervisor', 'Supervisor', '2026-09-22 07:00:14'),
-(3, 'user', 'User', '2026-09-22 07:00:14');
-
 -- --------------------------------------------------------
 
 --
@@ -143,9 +126,13 @@ CREATE TABLE `routines` (
 
 CREATE TABLE `streams` (
   `id` bigint(20) UNSIGNED NOT NULL COMMENT 'Primary key',
+  `uuid` char(36) NOT NULL,
   `organisation_id` bigint(20) UNSIGNED NOT NULL COMMENT 'Owning organisation (FK to organisations.id); streams are per-institute',
   `code` varchar(50) NOT NULL COMMENT 'Short stream code, unique within an organisation (e.g. BCA)',
-  `name` varchar(100) NOT NULL COMMENT 'Full stream name (e.g. Bachelor of Computer Applications)'
+  `name` varchar(100) NOT NULL COMMENT 'Full stream name (e.g. Bachelor of Computer Applications)',
+  `status` enum('active','inactive') NOT NULL DEFAULT 'active' COMMENT 'Stream status',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Academic streams/courses defined by each organisation';
 
 -- --------------------------------------------------------
@@ -172,7 +159,9 @@ CREATE TABLE `subjects` (
   `name` varchar(150) NOT NULL,
   `code` varchar(50) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `active_code` varchar(50) GENERATED ALWAYS AS (if(`deleted_at` is null,`code`,NULL)) STORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -256,7 +245,8 @@ ALTER TABLE `routines`
 --
 ALTER TABLE `streams`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_org_stream_code` (`organisation_id`,`code`);
+  ADD UNIQUE KEY `uq_org_stream_code` (`organisation_id`,`code`),
+  ADD UNIQUE KEY `uq_streams_uuid` (`uuid`);
 
 --
 -- Indexes for table `student_profiles`
@@ -270,7 +260,7 @@ ALTER TABLE `student_profiles`
 --
 ALTER TABLE `subjects`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_org_subject_code` (`organisation_id`,`code`),
+  ADD UNIQUE KEY `uq_org_active_subject_code` (`organisation_id`,`active_code`),
   ADD KEY `idx_organisation_id` (`organisation_id`);
 
 --
@@ -300,7 +290,7 @@ ALTER TABLE `face_embeddings`
 -- AUTO_INCREMENT for table `migrations`
 --
 ALTER TABLE `migrations`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `organisations`
