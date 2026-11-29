@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SuperAdmin\v1\OrganisationController;
 use App\Http\Controllers\SuperAdmin\v1\StreamController;
+use App\Http\Controllers\SuperAdmin\v1\SubjectController;
 use App\Http\Controllers\SuperAdmin\v1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,4 +47,20 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->group(function
         ->whereUuid('uuid')->name('superadmin.streams.update');
     Route::delete('/streams/{uuid}', [StreamController::class, 'deleteStream'])
         ->whereUuid('uuid')->name('superadmin.streams.destroy');
+
+    // Subjects
+    Route::get('/subjects', [SubjectController::class, 'listSubject'])
+        ->name('superadmin.subjects.index');
+    Route::post('/subjects', [SubjectController::class, 'createSubject'])
+        ->name('superadmin.subjects.store');
+    Route::get('/subjects/{id}', [SubjectController::class, 'getSubject'])
+        ->whereNumber('id')->name('superadmin.subjects.show');
+    Route::match(['put', 'patch'], '/subjects/{id}', [SubjectController::class, 'updateSubject'])
+        ->whereNumber('id')->name('superadmin.subjects.update');
+    Route::delete('/subjects/{id}', [SubjectController::class, 'deleteSubject'])
+        ->whereNumber('id')->name('superadmin.subjects.destroy');
+    Route::post('/subjects/{id}/restore', [SubjectController::class, 'restoreSubject'])
+        ->whereNumber('id')->name('superadmin.subjects.restore');
+    Route::delete('/subjects/{id}/force', [SubjectController::class, 'forceDeleteSubject'])
+        ->whereNumber('id')->name('superadmin.subjects.force');
 });
