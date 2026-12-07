@@ -108,7 +108,7 @@
                         @if ($isSuperAdmin)
                             <td class="whitespace-nowrap px-5 py-3.5">{{ $stream->organisation?->name ?? '—' }}</td>
                         @endif
-                        <td class="whitespace-nowrap px-5 py-3.5">{{ number_format($stream->students_count) }}</td>
+                        <td class="whitespace-nowrap px-5 py-3.5">{{ number_format($stream->users_count) }}</td>
                         <td class="whitespace-nowrap px-5 py-3.5">
                             <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold {{ $badgeCls }}">
                                 <span class="h-1.5 w-1.5 rounded-full {{ $dotCls }}"></span>

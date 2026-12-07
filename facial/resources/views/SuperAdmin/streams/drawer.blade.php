@@ -6,8 +6,7 @@
 
     $rows = [
         'Organisation' => $stream->organisation?->name,
-        'Students'     => number_format($stream->students_count),
-        'Total users'  => number_format($stream->users_count),
+        'students'  => number_format($stream->users_count),
         'Created'      => $fmt($stream->created_at),
         'Updated'      => $fmt($stream->updated_at),
     ];
@@ -41,6 +40,23 @@
                 </div>
             @endforeach
         </dl>
+    </section>
+
+        {{-- Members --}}
+    <section class="mt-8">
+        <h4 class="text-xs font-semibold uppercase tracking-widest text-black/45">Members</h4>
+
+        <div class="mt-3 rounded-xl border border-black/10 p-4">
+            <p class="text-sm text-black/60">
+                {{ number_format($stream->users_count) }} {{ \Illuminate\Support\Str::plural('user', $stream->users_count) }} in this stream.
+                Add students, filter them by organisation and joining date, or remove existing members.
+            </p>
+
+            <a href="{{ route('superadmin.streams.users.index', $stream->uuid) }}"
+               class="mt-3 block w-full rounded-xl bg-black px-5 py-2.5 text-center text-sm font-bold text-white transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/20">
+                Manage members
+            </a>
+        </div>
     </section>
 
     {{-- Edit --}}

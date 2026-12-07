@@ -47,6 +47,12 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->group(function
         ->whereUuid('uuid')->name('superadmin.streams.update');
     Route::delete('/streams/{uuid}', [StreamController::class, 'deleteStream'])
         ->whereUuid('uuid')->name('superadmin.streams.destroy');
+    Route::get('/streams/{uuid}/users', [StreamController::class, 'streamUsers'])
+        ->whereUuid('uuid')->name('superadmin.streams.users.index');
+    Route::post('/streams/{uuid}/users', [StreamController::class, 'addUsers'])
+        ->whereUuid('uuid')->name('superadmin.streams.users.store');
+    Route::delete('/streams/{uuid}/users/{userUuid}', [StreamController::class, 'removeUser'])
+        ->whereUuid(['uuid', 'userUuid'])->name('superadmin.streams.users.destroy');
 
     // Subjects
     Route::get('/subjects', [SubjectController::class, 'listSubject'])

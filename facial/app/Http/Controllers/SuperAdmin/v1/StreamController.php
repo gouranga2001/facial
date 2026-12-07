@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class StreamController extends Controller
 {
@@ -117,6 +118,108 @@ class StreamController extends Controller
 
         return redirect()->route('superadmin.streams.index')->with('success', 'Stream created.');
     }
+    
+    private const STUDENT_ROLE_ID = 3;
+
+        /**
+     * GET admin/streams/{uuid}/users
+     * Page showing the stream's current members and the users that can be added.
+     * Filters: q, organisation (super admin only), joined_from, joined_to.
+     */
+    public function streamUsers(Request $request, string $uuid): View
+    {
+        $actor        = $request->user();
+        $isSuperAdmin = $actor->hasRole('super_admin');
+
+        $stream = $this->scoped($request)
+            ->with('organisation:id,uuid,name')
+            ->where('uuid', $uuid)
+            ->firstOrFail();
+
+        $filters = $request->validate([
+            'q'            => ['nullable', 'string', 'max:100'],
+            'organisation' => ['nullable', 'uuid', 'exists:organisations,uuid'],
+            'joined_from'  => ['nullable', 'date'],
+            'joined_to'    => ['nullable', 'date', 'after_or_equal:joined_from'],
+        ]);
+
+        $members = $stream->users()
+            ->with('organisation:id,uuid,name')
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->paginate(15, ['*'], 'members_page');
+
+        $availableUsers = User::query()
+            ->with('organisation:id,uuid,name')
+            ->where('role_id', self::STUDENT_ROLE_ID)
+            ->where('organisation_id', $stream->organisation_id) 
+            ->whereNull('stream_id')
+            ->when(! $isSuperAdmin, fn ($q) => $q->where('organisation_id', $actor->organisation_id))
+            ->when($isSuperAdmin && ! empty($filters['organisation']), fn ($q) => $q
+                ->whereHas('organisation', fn ($o) => $o->where('uuid', $filters['organisation'])))
+            ->when(! empty($filters['joined_from']), fn ($q) => $q->whereDate('created_at', '>=', $filters['joined_from']))
+            ->when(! empty($filters['joined_to']), fn ($q) => $q->whereDate('created_at', '<=', $filters['joined_to']))
+            ->when(! empty($filters['q']), function ($q) use ($filters) {
+                $term = '%' . addcslashes($filters['q'], '%_\\') . '%';
+
+                $q->where(fn ($w) => $w
+                    ->where('first_name', 'like', $term)
+                    ->orWhere('last_name', 'like', $term)
+                    ->orWhereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", [$term])
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('employee_id', 'like', $term));
+            })
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->paginate(15, ['*'], 'available_page')
+            ->appends(array_filter($filters));
+
+        return view('SuperAdmin.streams.users', [
+            'stream'         => $stream,
+            'members'        => $members,
+            'availableUsers' => $availableUsers,
+            'filters'        => $filters,
+            'isSuperAdmin'   => $isSuperAdmin,
+            'organisations'  => $isSuperAdmin
+                ? Organisation::query()->orderBy('name')->get(['uuid', 'name'])
+                : collect(),
+        ]);
+    }
+
+    /** POST admin/streams/{uuid}/users. Body: users[] = user uuids. */
+    public function addUsers(Request $request, string $uuid): RedirectResponse
+{
+    $stream = $this->scoped($request)->where('uuid', $uuid)->firstOrFail();
+
+    $data = $request->validate([
+        'users'   => ['required', 'array', 'min:1', 'max:200'],
+        'users.*' => ['uuid', 'distinct'],
+    ]);
+
+    $users = User::query()->whereIn('uuid', $data['users'])->get();
+
+    if ($users->count() !== count($data['users'])) {
+        return back()->withErrors(['users' => 'One or more selected users were not found.']);
+    }
+
+    if ($users->contains(fn (User $u) => $u->role_id !== self::STUDENT_ROLE_ID)) {
+        return back()->withErrors(['users' => 'Only users with the "user" role can be added to a stream.']);
+    }
+
+    if ($users->contains(fn (User $u) => $u->organisation_id !== $stream->organisation_id)) {
+        return back()->withErrors(['users' => 'Some selected users belong to a different organisation than this stream.']);
+    }
+
+    if ($users->contains(fn (User $u) => $u->stream_id !== null && $u->stream_id !== $stream->id)) {
+        return back()->withErrors(['users' => 'One or more users already belong to another stream. Remove them from it first.']);
+    }
+
+    $stream->getConnection()->transaction(fn () => $stream->users()->saveMany($users));
+
+    return redirect()
+        ->route('superadmin.streams.users.index', $stream->uuid)
+        ->with('success', $users->count() . ' user(s) added to the stream.');
+}
 
     /** PUT/PATCH admin/streams/{uuid}. The owning organisation is not editable. */
     public function updateStream(Request $request, string $uuid): JsonResponse|RedirectResponse
