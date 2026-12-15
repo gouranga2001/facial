@@ -5,6 +5,7 @@ use App\Http\Controllers\SuperAdmin\v1\OrganisationController;
 use App\Http\Controllers\SuperAdmin\v1\StreamController;
 use App\Http\Controllers\SuperAdmin\v1\SubjectController;
 use App\Http\Controllers\SuperAdmin\v1\UserController;
+use App\Http\Controllers\SuperAdmin\v1\RoutineController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
@@ -69,4 +70,18 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->group(function
         ->whereNumber('id')->name('superadmin.subjects.restore');
     Route::delete('/subjects/{id}/force', [SubjectController::class, 'forceDeleteSubject'])
         ->whereNumber('id')->name('superadmin.subjects.force');
+    
+        // Routines
+    Route::get('/routines', [RoutineController::class, 'listRoutine'])
+        ->name('superadmin.routines.index');
+    Route::post('/routines', [RoutineController::class, 'createRoutine'])
+        ->name('superadmin.routines.store');
+    Route::get('/routines/{id}', [RoutineController::class, 'getRoutine'])
+        ->whereNumber('id')->name('superadmin.routines.show');
+    Route::match(['put', 'patch'], '/routines/{id}', [RoutineController::class, 'updateRoutine'])
+        ->whereNumber('id')->name('superadmin.routines.update');
+    Route::patch('/routines/{id}/toggle', [RoutineController::class, 'toggleRoutine'])
+        ->whereNumber('id')->name('superadmin.routines.toggle');
+    Route::delete('/routines/{id}', [RoutineController::class, 'deleteRoutine'])
+        ->whereNumber('id')->name('superadmin.routines.destroy');
 });
