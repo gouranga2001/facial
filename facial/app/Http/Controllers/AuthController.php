@@ -85,7 +85,7 @@ class AuthController extends Controller
             return redirect()->intended($user->hasRole('super_admin') ? route('superadmin.users.index') : url('/'));
         }
 
-        return redirect()->intended('/dashboard');
+        return redirect()->intended('/user');
     }
     
     public function logout(Request $request)

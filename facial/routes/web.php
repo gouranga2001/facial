@@ -7,6 +7,7 @@ use App\Http\Controllers\SuperAdmin\v1\SubjectController;
 use App\Http\Controllers\SuperAdmin\v1\UserController;
 use App\Http\Controllers\SuperAdmin\v1\RoutineController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\User\v1\UserClientController;
 
 Route::redirect('/', '/login');
 
@@ -84,4 +85,9 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->group(function
         ->whereNumber('id')->name('superadmin.routines.toggle');
     Route::delete('/routines/{id}', [RoutineController::class, 'deleteRoutine'])
         ->whereNumber('id')->name('superadmin.routines.destroy');
+});
+
+Route::middleware(['auth', 'role:user'])->group(function () {
+    Route::get('/home', [UserClientController::class, 'index'])->name('user.home');
+    Route::get('/profile', [UserClientController::class, 'show'])->name('user.profile');
 });
